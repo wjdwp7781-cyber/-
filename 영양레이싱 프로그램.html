@@ -1,0 +1,1099 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>영양 레이싱! - 주디를 응원해요!</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Jua&display=swap');
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body {
+    font-family: 'Jua', sans-serif;
+    background: linear-gradient(180deg, #87CEEB 0%, #E0F7FA 40%, #C8E6C9 100%);
+    min-height: 100vh;
+    overflow-x: hidden;
+    user-select: none;
+  }
+  .game-container { max-width: 1200px; margin: 0 auto; padding: 10px 20px; }
+
+  /* 헤더 */
+  .header { text-align: center; padding: 8px 0; }
+  .header h1 {
+    font-size: 2.8em;
+    color: #fff;
+    text-shadow: 3px 3px 0 #7e57c2, -1px -1px 0 #7e57c2, 1px -1px 0 #7e57c2, -1px 1px 0 #7e57c2;
+  }
+  .header .subtitle { font-size: 1.3em; color: #4a148c; margin-top: 4px; }
+
+  /* 라운드 표시 */
+  .round-badge {
+    text-align: center;
+    font-size: 1.4em;
+    color: #fff;
+    background: linear-gradient(135deg, #7e57c2, #b39ddb);
+    display: inline-block;
+    padding: 6px 24px;
+    border-radius: 30px;
+    margin: 8px auto;
+    box-shadow: 0 3px 10px rgba(126,87,194,0.3);
+  }
+  .round-wrapper { text-align: center; }
+
+  /* === 타원형 트랙 === */
+  .track-area {
+    background: rgba(255,255,255,0.5);
+    border-radius: 24px;
+    padding: 20px;
+    margin: 12px 0;
+    box-shadow: 0 4px 20px rgba(0,0,0,0.08);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+  }
+  .oval-track-wrapper {
+    position: relative;
+    width: 100%;
+    max-width: 700px;
+    aspect-ratio: 2 / 1;
+  }
+  .oval-track-svg {
+    width: 100%;
+    height: 100%;
+  }
+  .racer-on-track {
+    position: absolute;
+    width: 70px; height: 70px;
+    border-radius: 50%;
+    object-fit: cover;
+    border: 4px solid #fff;
+    box-shadow: 0 4px 16px rgba(0,0,0,0.3);
+    transform: translate(-50%, -50%);
+    transition: left 0.8s cubic-bezier(0.34,1.56,0.64,1), top 0.8s cubic-bezier(0.34,1.56,0.64,1);
+    z-index: 5;
+  }
+  .racer-on-track.boosting { animation: boost 0.6s ease-in-out; }
+  .racer-on-track.slowing { animation: slow 0.6s ease-in-out; }
+  @keyframes boost {
+    0%, 100% { transform: translate(-50%,-50%) scale(1); }
+    50% { transform: translate(-50%,-50%) scale(1.35) rotate(-8deg); }
+  }
+  @keyframes slow {
+    0%, 100% { transform: translate(-50%,-50%) scale(1); }
+    30% { transform: translate(-50%,-50%) scale(0.8) rotate(10deg); }
+    60% { transform: translate(-50%,-50%) scale(0.9); }
+  }
+
+  /* 진행 바 */
+  .progress-bar-container {
+    background: #E8F5E9;
+    border-radius: 16px;
+    height: 24px;
+    margin-top: 12px;
+    overflow: hidden;
+    border: 3px solid #A5D6A7;
+    width: 100%;
+    max-width: 700px;
+  }
+  .progress-bar {
+    height: 100%;
+    border-radius: 12px;
+    background: linear-gradient(90deg, #b39ddb, #7e57c2);
+    transition: width 0.8s ease;
+  }
+
+  /* 메시지 표시 */
+  .message-display {
+    text-align: center;
+    font-size: 1.6em;
+    color: #333;
+    min-height: 1.8em;
+    padding: 8px;
+  }
+
+  /* === 음식 히스토리 === */
+  .food-history {
+    background: rgba(255,255,255,0.7);
+    border-radius: 20px;
+    padding: 16px 20px;
+    margin: 12px 0;
+    box-shadow: 0 2px 12px rgba(0,0,0,0.06);
+  }
+  .food-history h3 {
+    font-size: 1.2em;
+    color: #555;
+    margin-bottom: 10px;
+    text-align: center;
+  }
+  .history-section {
+    margin-bottom: 10px;
+  }
+  .history-section:last-child { margin-bottom: 0; }
+  .history-label {
+    font-size: 1em;
+    font-weight: bold;
+    margin-bottom: 6px;
+    padding: 4px 12px;
+    border-radius: 10px;
+    display: inline-block;
+  }
+  .history-label.good-label { background: #C8E6C9; color: #2E7D32; }
+  .history-label.bad-label { background: #FFCDD2; color: #C62828; }
+  .history-items {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    min-height: 50px;
+    padding: 8px;
+    border-radius: 12px;
+  }
+  .history-items.good-bg { background: #E8F5E9; border: 2px solid #A5D6A7; }
+  .history-items.bad-bg { background: #FFEBEE; border: 2px solid #EF9A9A; }
+  .history-food {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    width: 74px;
+    animation: popIn 0.3s ease;
+  }
+  .history-food img {
+    width: 60px; height: 60px;
+    border-radius: 12px;
+    object-fit: cover;
+    border: 2px solid #fff;
+    box-shadow: 0 2px 8px rgba(0,0,0,0.15);
+  }
+  .history-food .emoji-icon {
+    font-size: 3em;
+    line-height: 1;
+  }
+  .history-food .hf-name {
+    font-size: 0.75em;
+    color: #555;
+    margin-top: 3px;
+    text-align: center;
+    line-height: 1.1;
+  }
+  .history-empty {
+    color: #aaa;
+    font-size: 0.9em;
+    padding: 10px;
+    text-align: center;
+    width: 100%;
+  }
+
+  /* 음식 선택 모달 */
+  .item-overlay {
+    display: none;
+    position: fixed; top: 0; left: 0; right: 0; bottom: 0;
+    background: rgba(0,0,0,0.55);
+    z-index: 500;
+    justify-content: center; align-items: center;
+  }
+  .item-overlay.active { display: flex; }
+  .item-modal {
+    background: #fff;
+    border-radius: 32px;
+    padding: 30px;
+    width: 92vw;
+    max-width: 800px;
+    box-shadow: 0 20px 60px rgba(0,0,0,0.3);
+    animation: popIn 0.4s ease;
+  }
+  .modal-title {
+    text-align: center;
+    font-size: 2em;
+    color: #7e57c2;
+    margin-bottom: 8px;
+  }
+  .modal-subtitle {
+    text-align: center;
+    font-size: 1.2em;
+    color: #888;
+    margin-bottom: 20px;
+  }
+  .item-boxes {
+    display: flex;
+    justify-content: center;
+    gap: 30px;
+  }
+  .item-box {
+    flex: 1;
+    max-width: 320px;
+    border-radius: 28px;
+    padding: 30px 20px;
+    text-align: center;
+    cursor: pointer;
+    transition: all 0.2s;
+    border: 6px solid transparent;
+    min-height: 200px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+  }
+  .item-box:hover { transform: translateY(-8px) scale(1.03); box-shadow: 0 12px 30px rgba(0,0,0,0.2); }
+  .item-box:active { transform: scale(0.95); }
+  .item-box.preview {
+    background: linear-gradient(145deg, #FFFDE7, #FFF9C4);
+    border-color: #FFD54F;
+    box-shadow: 0 6px 20px rgba(255,213,79,0.3);
+  }
+  .item-box .item-icon { font-size: 5em; line-height: 1.2; }
+  .item-box .item-icon img { width: 160px; height: 160px; object-fit: cover; border-radius: 20px; }
+  .item-box .item-name { font-size: 2em; color: #333; margin-top: 16px; font-weight: bold; }
+  .item-box.revealed { cursor: default; }
+  .item-box.revealed.good {
+    background: linear-gradient(145deg, #C8E6C9, #81C784);
+    border-color: #43A047;
+    box-shadow: 0 8px 30px rgba(67,160,71,0.3);
+  }
+  .item-box.revealed.bad {
+    background: linear-gradient(145deg, #FFCDD2, #EF9A9A);
+    border-color: #E53935;
+    box-shadow: 0 8px 30px rgba(229,57,53,0.3);
+  }
+  .item-result {
+    font-size: 1.3em;
+    margin-top: 12px;
+    padding: 8px 16px;
+    border-radius: 14px;
+    font-weight: bold;
+  }
+  .item-result.good-result { background: #43A047; color: #fff; }
+  .item-result.bad-result { background: #E53935; color: #fff; }
+
+  /* 토스트 메시지 */
+  .effect-toast {
+    position: fixed; top: 50%; left: 50%;
+    transform: translate(-50%, -50%);
+    font-size: 2.8em; color: #fff; padding: 30px 50px;
+    border-radius: 28px; z-index: 600;
+    animation: toastAnim 1.8s ease-out forwards;
+    pointer-events: none; text-align: center;
+    box-shadow: 0 10px 40px rgba(0,0,0,0.3);
+  }
+  .effect-toast.good { background: rgba(67,160,71,0.95); }
+  .effect-toast.bad { background: rgba(229,57,53,0.92); }
+  @keyframes toastAnim {
+    0% { opacity: 0; transform: translate(-50%,-50%) scale(0.3); }
+    15% { opacity: 1; transform: translate(-50%,-50%) scale(1.15); }
+    25% { transform: translate(-50%,-50%) scale(1); }
+    70% { opacity: 1; }
+    100% { opacity: 0; transform: translate(-50%,-65%) scale(0.9); }
+  }
+
+  /* 다음 라운드 버튼 */
+  .btn-next {
+    font-family: 'Jua', sans-serif;
+    font-size: 1.8em;
+    padding: 20px 50px;
+    border: none;
+    border-radius: 24px;
+    cursor: pointer;
+    color: #fff;
+    background: linear-gradient(135deg, #7e57c2, #b39ddb);
+    box-shadow: 0 6px 24px rgba(126,87,194,0.4);
+    transition: all 0.2s;
+    animation: popIn 0.4s ease;
+  }
+  .btn-next:hover { transform: translateY(-4px); box-shadow: 0 10px 30px rgba(126,87,194,0.5); }
+
+  /* 결과 팝업 */
+  .result-popup {
+    display: none;
+    position: fixed;
+    top: 0; left: 0; right: 0; bottom: 0;
+    background: rgba(0,0,0,0.8);
+    z-index: 700;
+    justify-content: center;
+    align-items: center;
+  }
+  .result-popup.show { display: flex; }
+  .result-content {
+    background: #fff;
+    border-radius: 36px;
+    padding: 40px;
+    text-align: center;
+    max-width: 700px;
+    width: 95%;
+    animation: popIn 0.6s cubic-bezier(0.68,-0.55,0.265,1.55);
+    max-height: 95vh;
+    overflow-y: auto;
+  }
+  @keyframes popIn { 0% { transform: scale(0); } 100% { transform: scale(1); } }
+  .result-avatar {
+    width: 160px; height: 160px;
+    border-radius: 50%;
+    object-fit: cover;
+    border: 6px solid #FFD700;
+    box-shadow: 0 8px 30px rgba(0,0,0,0.2);
+    margin-bottom: 16px;
+  }
+  .result-content h2 { font-size: 3em; margin: 10px 0; color: #7e57c2; }
+  .result-message { font-size: 1.5em; color: #555; margin: 12px 0 20px; line-height: 1.7; }
+  .result-stats {
+    background: linear-gradient(135deg, #F3E5F5, #E1BEE7);
+    border-radius: 20px;
+    padding: 20px;
+    margin: 16px 0;
+    border: 3px solid #CE93D8;
+  }
+  .result-stats .stat-line { font-size: 1.4em; color: #4A148C; margin: 8px 0; }
+  .result-tip {
+    background: #E8F5E9;
+    border-radius: 20px;
+    padding: 24px;
+    margin: 20px 0;
+    border: 3px solid #A5D6A7;
+    font-size: 1.3em;
+    line-height: 1.8;
+    text-align: left;
+    color: #2E7D32;
+  }
+  .btn-restart {
+    font-family: 'Jua', sans-serif;
+    padding: 18px 50px;
+    font-size: 1.6em;
+    border: none;
+    border-radius: 20px;
+    cursor: pointer;
+    color: #fff;
+    background: linear-gradient(135deg, #7e57c2, #b39ddb);
+    box-shadow: 0 6px 24px rgba(126,87,194,0.4);
+    transition: all 0.2s;
+    margin-top: 16px;
+  }
+  .btn-restart:hover { transform: translateY(-3px); }
+
+  /* 시작 화면 */
+  .start-screen {
+    position: fixed; top: 0; left: 0; right: 0; bottom: 0;
+    background: linear-gradient(135deg, #7e57c2, #b39ddb, #CE93D8);
+    z-index: 800;
+    display: flex; justify-content: center; align-items: center;
+    flex-direction: column; color: #fff; text-align: center;
+    padding: 20px;
+  }
+  .start-screen.hidden { display: none; }
+  .start-screen h1 {
+    font-size: 3.5em;
+    text-shadow: 3px 3px 6px rgba(0,0,0,0.3);
+    margin-bottom: 12px;
+  }
+  .start-avatar {
+    width: 180px; height: 180px;
+    border-radius: 50%;
+    object-fit: cover;
+    border: 6px solid #fff;
+    box-shadow: 0 8px 30px rgba(0,0,0,0.3);
+    margin: 16px 0;
+  }
+  .start-screen .desc {
+    font-size: 1.5em;
+    max-width: 500px;
+    line-height: 1.8;
+    margin-bottom: 20px;
+  }
+  .start-screen .rules {
+    background: rgba(255,255,255,0.2);
+    border-radius: 24px;
+    padding: 20px 30px;
+    text-align: left;
+    margin-bottom: 28px;
+    max-width: 480px;
+    font-size: 1.3em;
+    line-height: 2;
+  }
+  .btn-play {
+    font-family: 'Jua', sans-serif;
+    padding: 22px 60px;
+    font-size: 2em;
+    border: none;
+    border-radius: 28px;
+    cursor: pointer;
+    color: #7e57c2;
+    background: #fff;
+    box-shadow: 0 8px 30px rgba(0,0,0,0.2);
+    transition: all 0.2s;
+  }
+  .btn-play:hover { transform: translateY(-4px) scale(1.05); }
+
+  /* 카운트다운 */
+  .countdown-overlay {
+    display: none; position: fixed; top: 0; left: 0; right: 0; bottom: 0;
+    background: rgba(0,0,0,0.85); z-index: 750;
+    justify-content: center; align-items: center; flex-direction: column;
+  }
+  .countdown-overlay.show { display: flex; }
+  .countdown-text {
+    font-size: 12em; color: #fff;
+    text-shadow: 4px 4px 0 rgba(0,0,0,0.3);
+    animation: countPop 0.8s ease-out forwards;
+  }
+  .countdown-text.go {
+    font-size: 8em;
+    background: linear-gradient(135deg, #FFD54F, #FF7043, #7e57c2);
+    -webkit-background-clip: text; -webkit-text-fill-color: transparent; background-clip: text;
+  }
+  @keyframes countPop {
+    0% { opacity: 0; transform: scale(3) rotate(-10deg); }
+    40% { opacity: 1; transform: scale(1.1) rotate(2deg); }
+    60% { transform: scale(0.95); }
+    100% { opacity: 1; transform: scale(1); }
+  }
+
+  /* 구름 장식 */
+  .clouds { position: fixed; top: 0; left: 0; right: 0; height: 120px; pointer-events: none; z-index: 0; overflow: hidden; }
+  .cloud { position: absolute; font-size: 4em; opacity: 0.3; animation: cloudMove linear infinite; }
+  @keyframes cloudMove { 0% { transform: translateX(-100px); } 100% { transform: translateX(calc(100vw + 100px)); } }
+
+  /* 꽃 장식 */
+  .flowers { position: fixed; bottom: 0; left: 0; right: 0; height: 60px; pointer-events: none; z-index: 0; text-align: center; font-size: 2em; line-height: 60px; opacity: 0.4; }
+
+  /* 축하 효과 */
+  .confetti-container {
+    position: fixed; top: 0; left: 0; right: 0; bottom: 0;
+    pointer-events: none; z-index: 650;
+    overflow: hidden;
+  }
+  .confetti {
+    position: absolute;
+    width: 12px; height: 12px;
+    border-radius: 2px;
+    animation: confettiFall linear forwards;
+  }
+  @keyframes confettiFall {
+    0% { transform: translateY(-20px) rotate(0deg); opacity: 1; }
+    100% { transform: translateY(100vh) rotate(720deg); opacity: 0; }
+  }
+</style>
+</head>
+<body>
+<div class="clouds">
+  <div class="cloud" style="top:10px;animation-duration:22s;">&#9729;</div>
+  <div class="cloud" style="top:50px;animation-duration:30s;animation-delay:4s;">&#9729;</div>
+  <div class="cloud" style="top:25px;animation-duration:27s;animation-delay:10s;">&#9729;</div>
+</div>
+<div class="flowers">&#x1F33B; &#x1F337; &#x1F33C; &#x1F33A; &#x1F33B; &#x1F337; &#x1F33C; &#x1F33A; &#x1F33B; &#x1F337; &#x1F33C; &#x1F33A; &#x1F33B; &#x1F337;</div>
+
+<!-- 시작 화면 -->
+<div class="start-screen" id="startScreen">
+  <h1>&#x1F955; 영양 레이싱! &#x1F34E;</h1>
+  <img class="start-avatar" src="judy.webp" alt="주디">
+  <p class="desc">
+    주디가 운동장을 달려요!<br>
+    <b>건강한 음식</b>을 골라서<br>
+    주디를 도와주세요! &#x1F4AA;
+  </p>
+  <div class="rules">
+    &#x1F34E; 건강한 음식 &#x2192; 주디가 달려요! &#x1F3C3;<br>
+    &#x1F354; 나쁜 음식 &#x2192; 주디가 멈춰요! &#x1F62E;<br>
+    &#x1F50A; 소리가 나요! 볼륨을 켜주세요!
+  </div>
+  <button class="btn-play" onclick="startGame()">&#x1F3C1; 시작!</button>
+</div>
+
+<!-- 메인 게임 -->
+<div class="game-container" id="gameArea">
+  <div class="header">
+    <h1>&#x1F430; 주디를 응원해요!</h1>
+    <div class="subtitle">건강한 음식을 골라주세요!</div>
+  </div>
+  <div class="round-wrapper">
+    <div class="round-badge" id="roundBadge">라운드 1 / 20</div>
+  </div>
+
+  <!-- 타원형 트랙 -->
+  <div class="track-area">
+    <div class="oval-track-wrapper" id="ovalTrack">
+      <svg class="oval-track-svg" viewBox="0 0 700 350" preserveAspectRatio="xMidYMid meet">
+        <defs>
+          <pattern id="checker" x="0" y="0" width="8" height="8" patternUnits="userSpaceOnUse">
+            <rect width="4" height="4" fill="#000"/>
+            <rect x="4" y="4" width="4" height="4" fill="#000"/>
+            <rect x="4" width="4" height="4" fill="#fff"/>
+            <rect y="4" width="4" height="4" fill="#fff"/>
+          </pattern>
+        </defs>
+        <!-- 잔디 안쪽 -->
+        <ellipse cx="350" cy="175" rx="285" ry="120" fill="#81C784" opacity="0.4"/>
+        <!-- 도로 외곽 (어두운 테두리) -->
+        <ellipse cx="350" cy="175" rx="310" ry="145" fill="none" stroke="#1a1a1a" stroke-width="56"/>
+        <!-- 도로 본체 (검정 아스팔트) -->
+        <ellipse cx="350" cy="175" rx="310" ry="145" fill="none" stroke="#333" stroke-width="48"/>
+        <!-- 흰색 점선 (중앙선) -->
+        <ellipse cx="350" cy="175" rx="310" ry="145" fill="none" stroke="#fff" stroke-width="3" stroke-dasharray="18 14"/>
+        <!-- 도로 바깥쪽 흰 실선 -->
+        <ellipse cx="350" cy="175" rx="334" ry="169" fill="none" stroke="#fff" stroke-width="2.5"/>
+        <!-- 도로 안쪽 흰 실선 -->
+        <ellipse cx="350" cy="175" rx="286" ry="121" fill="none" stroke="#fff" stroke-width="2.5"/>
+        <!-- 출발/결승 라인 (체커보드) -->
+        <rect x="340" y="4" width="20" height="28" fill="url(#checker)" stroke="#fff" stroke-width="1.5"/>
+        <text x="350" y="56" text-anchor="middle" font-family="Jua,sans-serif" font-size="15" fill="#fff" font-weight="bold" stroke="#333" stroke-width="0.5">출발/결승</text>
+        <!-- 잔디 안쪽 장식 -->
+        <text x="300" y="160" font-size="28">&#x1F333;</text>
+        <text x="370" y="180" font-size="24">&#x1F33B;</text>
+        <text x="330" y="205" font-size="20">&#x1F33C;</text>
+        <text x="400" y="155" font-size="18">&#x1F33A;</text>
+      </svg>
+      <img class="racer-on-track" id="judyRacer" src="judy.webp" alt="주디">
+    </div>
+    <div class="progress-bar-container">
+      <div class="progress-bar" id="progressBar" style="width:0%;"></div>
+    </div>
+  </div>
+
+  <div class="message-display" id="messageDisplay"></div>
+
+  <div style="text-align:center; margin: 12px 0;">
+    <button class="btn-next" id="nextBtn" style="display:none;" onclick="nextRound()">
+      다음 음식 고르기! &#x27A1;&#xFE0F;
+    </button>
+  </div>
+
+  <!-- 선택한 음식 히스토리 -->
+  <div class="food-history" id="foodHistory">
+    <h3>&#x1F37D;&#xFE0F; 우리가 고른 음식들</h3>
+    <div class="history-section">
+      <div class="history-label good-label">&#x1F34E; 건강한 음식</div>
+      <div class="history-items good-bg" id="goodHistoryItems">
+        <div class="history-empty">아직 없어요!</div>
+      </div>
+    </div>
+    <div class="history-section">
+      <div class="history-label bad-label">&#x1F354; 나쁜 음식</div>
+      <div class="history-items bad-bg" id="badHistoryItems">
+        <div class="history-empty">아직 없어요!</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- 음식 선택 모달 -->
+<div class="item-overlay" id="itemOverlay">
+  <div class="item-modal">
+    <div class="modal-title" id="modalTitle">&#x1F430; 주디에게 어떤 음식을 줄까요?</div>
+    <div class="modal-subtitle" id="modalSubtitle">하나를 골라주세요!</div>
+    <div class="item-boxes" id="itemBoxes"></div>
+  </div>
+</div>
+
+<!-- 카운트다운 -->
+<div class="countdown-overlay" id="countdownOverlay">
+  <div id="countdownContent"></div>
+</div>
+
+<!-- 결과 팝업 -->
+<div class="result-popup" id="resultPopup">
+  <div class="result-content" id="resultContent"></div>
+</div>
+
+<script>
+// === 사운드 엔진 ===
+const AudioCtx = window.AudioContext || window.webkitAudioContext;
+let audioCtx;
+function getCtx() { if (!audioCtx) audioCtx = new AudioCtx(); return audioCtx; }
+
+function playTone(freq, dur, type = 'sine', vol = 0.2, delay = 0) {
+  const ctx = getCtx(); const t = ctx.currentTime + delay;
+  const osc = ctx.createOscillator(); const g = ctx.createGain();
+  osc.type = type; osc.frequency.setValueAtTime(freq, t);
+  g.gain.setValueAtTime(vol, t);
+  g.gain.exponentialRampToValueAtTime(0.001, t + dur);
+  osc.connect(g); g.connect(ctx.destination);
+  osc.start(t); osc.stop(t + dur);
+}
+
+// 건강한 음식 효과음: 밝고 상승하는 차임 + 반짝이
+function playGoodSound() {
+  // 상승 멜로디 (도-미-솔-높은도)
+  [523, 659, 784, 1047].forEach((f, i) => playTone(f, 0.15, 'sine', 0.2, i * 0.08));
+  // 반짝이 효과
+  [1319, 1568, 2093].forEach((f, i) => playTone(f, 0.12, 'sine', 0.1, 0.35 + i * 0.06));
+  // 코인 소리
+  setTimeout(() => {
+    [880, 1100, 1320, 1760].forEach((f, i) => playTone(f, 0.12, 'sine', 0.15, i * 0.05));
+  }, 300);
+}
+
+// 나쁜 음식 효과음: 하강하는 슬픈 소리
+function playBadSound() {
+  // 하강 멜로디
+  playTone(400, 0.2, 'triangle', 0.18, 0);
+  playTone(320, 0.2, 'triangle', 0.15, 0.15);
+  playTone(260, 0.3, 'triangle', 0.12, 0.3);
+  // 윙~ 하강 효과
+  const ctx = getCtx(); const t = ctx.currentTime + 0.1;
+  const osc = ctx.createOscillator(); const g = ctx.createGain();
+  osc.type = 'sine';
+  osc.frequency.setValueAtTime(500, t);
+  osc.frequency.exponentialRampToValueAtTime(120, t + 0.5);
+  g.gain.setValueAtTime(0.1, t);
+  g.gain.exponentialRampToValueAtTime(0.001, t + 0.5);
+  osc.connect(g); g.connect(ctx.destination);
+  osc.start(t); osc.stop(t + 0.6);
+}
+
+// 카운트다운 비프음
+function playCountBeep() {
+  playTone(600, 0.12, 'sine', 0.25);
+}
+
+// GO! 사운드
+function playGoSound() {
+  [784, 988, 1175, 1568].forEach((f, i) => playTone(f, 0.18, 'square', 0.15, i * 0.07));
+  playTone(1568, 0.4, 'sine', 0.2, 0.28);
+}
+
+// 승리 팡파레
+function playVictorySound() {
+  [784, 784, 988, 988, 1175, 1175, 1568].forEach((f, i) => playTone(f, 0.16, 'square', 0.15, i * 0.1));
+  playTone(1568, 0.5, 'sine', 0.18, 0.7);
+  [2093, 2637, 3136].forEach((f, i) => playTone(f, 0.12, 'sine', 0.06, 0.9 + i * 0.08));
+}
+
+// === 배경 음악 (부드러운 오르골 스타일 루프) ===
+let bgmNodes = [];
+let bgmPlaying = false;
+let bgmInterval = null;
+
+function startBGM() {
+  if (bgmPlaying) return;
+  bgmPlaying = true;
+
+  // 편안한 C장조 멜로디 패턴 (오르골 느낌)
+  const melodies = [
+    // 패턴 1: 도미솔도솔미
+    [523, 659, 784, 1047, 784, 659],
+    // 패턴 2: 레파라레라파
+    [587, 698, 880, 1175, 880, 698],
+    // 패턴 3: 미솔시미시솔
+    [659, 784, 988, 1319, 988, 784],
+    // 패턴 4: 도솔미도미솔
+    [523, 784, 659, 523, 659, 784],
+  ];
+
+  let patIdx = 0;
+
+  function playMelodyPattern() {
+    if (!bgmPlaying) return;
+    const ctx = getCtx();
+    const melody = melodies[patIdx % melodies.length];
+    patIdx++;
+
+    melody.forEach((freq, i) => {
+      const t = ctx.currentTime + i * 0.4;
+
+      // 메인 오르골 음
+      const osc = ctx.createOscillator();
+      const g = ctx.createGain();
+      osc.type = 'sine';
+      osc.frequency.setValueAtTime(freq, t);
+      g.gain.setValueAtTime(0.06, t);
+      g.gain.setValueAtTime(0.06, t + 0.05);
+      g.gain.exponentialRampToValueAtTime(0.001, t + 0.35);
+      osc.connect(g); g.connect(ctx.destination);
+      osc.start(t); osc.stop(t + 0.38);
+      bgmNodes.push(osc);
+
+      // 하모닉스 (한 옥타브 위, 작은 볼륨)
+      const osc2 = ctx.createOscillator();
+      const g2 = ctx.createGain();
+      osc2.type = 'sine';
+      osc2.frequency.setValueAtTime(freq * 2, t);
+      g2.gain.setValueAtTime(0.02, t);
+      g2.gain.exponentialRampToValueAtTime(0.001, t + 0.25);
+      osc2.connect(g2); g2.connect(ctx.destination);
+      osc2.start(t); osc2.stop(t + 0.28);
+      bgmNodes.push(osc2);
+    });
+  }
+
+  playMelodyPattern();
+  bgmInterval = setInterval(() => {
+    if (bgmPlaying) playMelodyPattern();
+  }, 2400); // 6음 × 0.4초 = 2.4초마다 반복
+}
+
+function stopBGM() {
+  bgmPlaying = false;
+  if (bgmInterval) { clearInterval(bgmInterval); bgmInterval = null; }
+  bgmNodes.forEach(n => { try { n.stop(); } catch(e) {} });
+  bgmNodes = [];
+}
+
+// === 음식 데이터 ===
+const GOOD_FOODS = [
+  { emoji: '&#x1F34E;', name: '사과', img: 'apple.jpeg' },
+  { emoji: '&#x1F34C;', name: '바나나', img: 'banana.webp' },
+  { emoji: '&#x1F95B;', name: '우유', img: 'milk.webp' },
+  { emoji: '&#x1F955;', name: '당근', img: 'carrot.jpg' },
+  { emoji: '&#x1F345;', name: '토마토', img: 'tomato.webp' },
+  { emoji: '&#x1F347;', name: '포도', img: 'grape.jpg' },
+  { emoji: '&#x1F966;', name: '브로콜리', img: 'broccoli.webp' },
+  { emoji: '&#x1F33D;', name: '옥수수', img: 'corn.jpg' },
+  { emoji: '&#x1F95A;', name: '달걀', img: 'egg.jpg' },
+  { emoji: '&#x1F34A;', name: '귤', img: 'tangerine.webp' },
+  { emoji: '&#x1F360;', name: '고구마', img: 'sweetpotato.webp' },
+  { emoji: '&#x1F96C;', name: '오이', img: 'cucumber.webp' },
+  { emoji: '&#x1FAD0;', name: '블루베리', img: 'blueberry.jpg' },
+  { emoji: '&#x1F35A;', name: '밥', img: 'rice.webp' },
+  { emoji: '&#x1F9C0;', name: '치즈', img: 'cheese.webp' },
+  { emoji: '&#x1F34B;', name: '요구르트', img: 'yogurt.png' },
+  { emoji: '&#x1F96C;', name: '배추', img: 'cabbage.png' },
+  { emoji: '&#x1F9C6;', name: '두부', img: 'tofu.jpg' },
+  { emoji: '&#x1F41F;', name: '생선', img: 'fish.webp' },
+  { emoji: '&#x1F349;', name: '수박', img: 'watermelon.png' },
+];
+const BAD_FOODS = [
+  { emoji: '&#x1F355;', name: '피자', img: 'pizza.webp' },
+  { emoji: '&#x1F354;', name: '햄버거', img: 'burger.webp' },
+  { emoji: '&#x1F36C;', name: '사탕', img: 'candy.webp' },
+  { emoji: '&#x1F366;', name: '아이스크림', img: null },
+  { emoji: '&#x1F36A;', name: '과자', img: null },
+  { emoji: '&#x1F35F;', name: '감자튀김', img: 'fries.webp' },
+  { emoji: '&#x1F36B;', name: '초콜릿', img: 'chocobar.webp' },
+  { emoji: '&#x1F382;', name: '케이크', img: 'cake.png' },
+  { emoji: '&#x1F369;', name: '도넛', img: 'donut.jpg' },
+  { emoji: '&#x1F32D;', name: '핫도그', img: 'hotdog.webp' },
+  { emoji: '&#x1F9C1;', name: '컵케이크', img: 'cupcake.webp' },
+  { emoji: '&#x1F964;', name: '탄산음료', img: 'soda.png' },
+  { emoji: '&#x1F36D;', name: '막대사탕', img: null },
+  { emoji: '&#x1F370;', name: '치즈케이크', img: null },
+  { emoji: '&#x1F9C7;', name: '두쫀쿠', img: 'dujjeonku.png' },
+  { emoji: '&#x1F37F;', name: '팝콘', img: null },
+  { emoji: '&#x1F36E;', name: '푸딩', img: null },
+  { emoji: '&#x1F950;', name: '크림빵', img: null },
+  { emoji: '&#x1F9CB;', name: '달달한 주스', img: null },
+  { emoji: '&#x1F367;', name: '빙수', img: null },
+];
+
+const TOTAL_ROUNDS = 20;
+const FINISH_POS = 100;  // 0~100% 한바퀴
+const GOOD_MOVE = FINISH_POS / TOTAL_ROUNDS * 1.15;
+const BAD_MOVE = -2;
+
+let gameState = {};
+let usedGood = [];
+let usedBad = [];
+
+function initState() {
+  return {
+    judyPos: 0,
+    round: 1,
+    goodCount: 0,
+    badCount: 0,
+    isAnimating: false,
+    gameOver: false,
+    goodHistory: [],
+    badHistory: [],
+  };
+}
+
+function shuffle(arr) {
+  const a = [...arr];
+  for (let i = a.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [a[i], a[j]] = [a[j], a[i]];
+  }
+  return a;
+}
+
+// 타원 위의 좌표 계산 (시계 방향, 12시 출발)
+function getOvalPosition(progress) {
+  // progress: 0 ~ 100
+  const angle = (progress / 100) * Math.PI * 2 - Math.PI / 2; // 12시 = -90도
+  const cx = 350, cy = 175, rx = 310, ry = 145;
+  const x = cx + rx * Math.cos(angle);
+  const y = cy + ry * Math.sin(angle);
+  return { x, y };
+}
+
+function startGame() {
+  getCtx(); // 사용자 인터랙션으로 AudioContext 초기화
+  document.getElementById('startScreen').classList.add('hidden');
+  gameState = initState();
+  usedGood = shuffle(GOOD_FOODS);
+  usedBad = shuffle(BAD_FOODS);
+  document.getElementById('messageDisplay').innerHTML = '';
+  document.getElementById('nextBtn').style.display = 'none';
+  updateFoodHistory();
+  updateDisplay();
+  runCountdown();
+}
+
+function resetGame() {
+  stopBGM();
+  document.getElementById('resultPopup').classList.remove('show');
+  gameState = initState();
+  usedGood = shuffle(GOOD_FOODS);
+  usedBad = shuffle(BAD_FOODS);
+  document.getElementById('messageDisplay').innerHTML = '';
+  document.getElementById('nextBtn').style.display = 'none';
+  updateFoodHistory();
+  updateDisplay();
+  runCountdown();
+}
+
+function runCountdown() {
+  const overlay = document.getElementById('countdownOverlay');
+  const content = document.getElementById('countdownContent');
+  overlay.classList.add('show');
+  const steps = [
+    { duration: 1000, sound: playCountBeep, render: () => `<div class="countdown-text" style="color:#ff4757;">3</div>` },
+    { duration: 1000, sound: playCountBeep, render: () => `<div class="countdown-text" style="color:#ffd32a;">2</div>` },
+    { duration: 1000, sound: playCountBeep, render: () => `<div class="countdown-text" style="color:#7bed9f;">1</div>` },
+    { duration: 1200, sound: () => { playGoSound(); startBGM(); }, render: () => `<div class="countdown-text go">출발!</div>` },
+  ];
+  let i = 0;
+  function next() {
+    if (i >= steps.length) {
+      overlay.classList.remove('show');
+      showFoodChoice();
+      return;
+    }
+    content.innerHTML = steps[i].render();
+    if (steps[i].sound) steps[i].sound();
+    i++;
+    setTimeout(next, steps[i - 1].duration);
+  }
+  next();
+}
+
+function getFoodIcon(food, size) {
+  if (food.img) {
+    return `<img src="${food.img}" alt="${food.name}" style="width:${size};height:${size};object-fit:cover;border-radius:16px;">`;
+  }
+  return `<span style="font-size:${size};line-height:1;">${food.emoji}</span>`;
+}
+
+function showFoodChoice() {
+  gameState.isAnimating = false;
+  const c = document.getElementById('itemBoxes');
+  c.innerHTML = '';
+
+  const gi = (gameState.round - 1) % usedGood.length;
+  const bi = (gameState.round - 1) % usedBad.length;
+  const goodFood = usedGood[gi];
+  const badFood = usedBad[bi];
+
+  const items = shuffle([
+    { ...goodFood, type: 'good' },
+    { ...badFood, type: 'bad' },
+  ]);
+
+  items.forEach(item => {
+    const box = document.createElement('div');
+    box.className = 'item-box preview';
+    box.innerHTML = `
+      <div class="item-icon">${getFoodIcon(item, '160px')}</div>
+      <div class="item-name">${item.name}</div>
+    `;
+    box.addEventListener('click', () => selectFood(box, item));
+    c.appendChild(box);
+  });
+
+  document.getElementById('modalTitle').innerHTML = `&#x1F430; 라운드 ${gameState.round}! 어떤 음식을 줄까요?`;
+  document.getElementById('itemOverlay').classList.add('active');
+}
+
+function selectFood(box, item) {
+  if (gameState.isAnimating || gameState.gameOver) return;
+  if (box.classList.contains('revealed')) return;
+  gameState.isAnimating = true;
+
+  document.querySelectorAll('.item-box').forEach(b => {
+    if (b !== box) b.style.opacity = '0.3';
+  });
+
+  const isGood = item.type === 'good';
+  box.classList.add('revealed', isGood ? 'good' : 'bad');
+
+  if (isGood) {
+    box.innerHTML = `
+      <div class="item-icon">${getFoodIcon(item, '160px')}</div>
+      <div class="item-name">${item.name}</div>
+      <div class="item-result good-result">&#x1F389; 잘했어요!</div>
+    `;
+    gameState.judyPos = Math.min(FINISH_POS, gameState.judyPos + GOOD_MOVE);
+    gameState.goodCount++;
+    gameState.goodHistory.push(item);
+    playGoodSound();
+    showToast('good', `&#x1F389; 잘했어요!<br>${item.name} 좋아!`);
+  } else {
+    box.innerHTML = `
+      <div class="item-icon">${getFoodIcon(item, '160px')}</div>
+      <div class="item-name">${item.name}</div>
+      <div class="item-result bad-result">다음엔 건강한 걸!</div>
+    `;
+    gameState.judyPos = Math.max(0, gameState.judyPos + BAD_MOVE);
+    gameState.badCount++;
+    gameState.badHistory.push(item);
+    playBadSound();
+    showToast('bad', `&#x1F625; 다음에는<br>건강한 걸 골라보자!`);
+  }
+
+  const racer = document.getElementById('judyRacer');
+  racer.classList.add(isGood ? 'boosting' : 'slowing');
+  setTimeout(() => racer.classList.remove('boosting', 'slowing'), 600);
+
+  updateDisplay();
+  updateFoodHistory();
+
+  const msgIcon = isGood ? '&#x1F34E;' : '&#x1F354;';
+  const msgText = isGood
+    ? `${item.name}! 주디가 신나게 달려요! &#x1F3C3;`
+    : `${item.name}... 주디가 잠깐 멈췄어요!`;
+  document.getElementById('messageDisplay').innerHTML = `${msgIcon} ${msgText}`;
+
+  setTimeout(() => {
+    document.getElementById('itemOverlay').classList.remove('active');
+
+    if (gameState.judyPos >= FINISH_POS) {
+      endGame();
+      return;
+    }
+
+    gameState.round++;
+    if (gameState.round > TOTAL_ROUNDS) {
+      endGame();
+      return;
+    }
+
+    updateDisplay();
+    document.getElementById('nextBtn').style.display = 'inline-block';
+  }, 1200);
+}
+
+function nextRound() {
+  document.getElementById('nextBtn').style.display = 'none';
+  showFoodChoice();
+}
+
+function showToast(type, html) {
+  const t = document.createElement('div');
+  t.className = `effect-toast ${type}`;
+  t.innerHTML = html;
+  document.body.appendChild(t);
+  setTimeout(() => t.remove(), 1900);
+}
+
+function showConfetti() {
+  const container = document.createElement('div');
+  container.className = 'confetti-container';
+  document.body.appendChild(container);
+  const colors = ['#FF6B6B', '#FFD93D', '#6BCB77', '#4D96FF', '#FF78C4', '#b39ddb', '#FF9F43'];
+  for (let i = 0; i < 80; i++) {
+    const c = document.createElement('div');
+    c.className = 'confetti';
+    c.style.left = Math.random() * 100 + '%';
+    c.style.background = colors[Math.floor(Math.random() * colors.length)];
+    c.style.animationDuration = (1.5 + Math.random() * 2) + 's';
+    c.style.animationDelay = Math.random() * 1.5 + 's';
+    c.style.width = (8 + Math.random() * 10) + 'px';
+    c.style.height = (8 + Math.random() * 10) + 'px';
+    container.appendChild(c);
+  }
+  setTimeout(() => container.remove(), 5000);
+}
+
+function updateFoodHistory() {
+  const goodEl = document.getElementById('goodHistoryItems');
+  const badEl = document.getElementById('badHistoryItems');
+
+  if (gameState.goodHistory.length === 0) {
+    goodEl.innerHTML = '<div class="history-empty">아직 없어요!</div>';
+  } else {
+    goodEl.innerHTML = gameState.goodHistory.map(f => `
+      <div class="history-food">
+        ${f.img ? `<img src="${f.img}" alt="${f.name}">` : `<span class="emoji-icon">${f.emoji}</span>`}
+        <span class="hf-name">${f.name}</span>
+      </div>
+    `).join('');
+  }
+
+  if (gameState.badHistory.length === 0) {
+    badEl.innerHTML = '<div class="history-empty">아직 없어요!</div>';
+  } else {
+    badEl.innerHTML = gameState.badHistory.map(f => `
+      <div class="history-food">
+        ${f.img ? `<img src="${f.img}" alt="${f.name}">` : `<span class="emoji-icon">${f.emoji}</span>`}
+        <span class="hf-name">${f.name}</span>
+      </div>
+    `).join('');
+  }
+}
+
+function updateDisplay() {
+  // 타원 트랙 위에 주디 위치 계산
+  const wrapper = document.getElementById('ovalTrack');
+  const pos = getOvalPosition(Math.min(gameState.judyPos, FINISH_POS));
+  const racer = document.getElementById('judyRacer');
+  // SVG viewBox 700x350 → wrapper 실제 크기로 변환
+  racer.style.left = (pos.x / 700 * 100) + '%';
+  racer.style.top = (pos.y / 350 * 100) + '%';
+
+  document.getElementById('progressBar').style.width = (gameState.judyPos / FINISH_POS * 100) + '%';
+  document.getElementById('roundBadge').textContent = `라운드 ${Math.min(gameState.round, TOTAL_ROUNDS)} / ${TOTAL_ROUNDS}`;
+}
+
+function endGame() {
+  gameState.gameOver = true;
+  stopBGM();
+  showConfetti();
+  setTimeout(playVictorySound, 300);
+
+  const reachedFinish = gameState.judyPos >= FINISH_POS;
+  const rc = document.getElementById('resultContent');
+
+  let statsHtml = `
+    <div class="result-stats">
+      <div class="stat-line">&#x1F34E; 건강한 음식: <b>${gameState.goodCount}번</b></div>
+      <div class="stat-line">&#x1F354; 나쁜 음식: <b>${gameState.badCount}번</b></div>
+      <div class="stat-line">&#x1F3C3; 총 ${Math.min(gameState.round, TOTAL_ROUNDS)}라운드 완료!</div>
+    </div>
+  `;
+
+  if (reachedFinish) {
+    rc.innerHTML = `
+      <img class="result-avatar" src="judy.webp" alt="주디">
+      <h2>&#x1F451; 모두 건강 영양왕! &#x1F451;</h2>
+      <div class="result-message">
+        주디가 운동장 한 바퀴를 다 돌았어요!<br>
+        <b>여러분 덕분이에요!</b> &#x1F389;&#x1F389;&#x1F389;
+      </div>
+      ${statsHtml}
+      <div class="result-tip">
+        &#x1F31F; <b>우리 모두 영양왕!</b><br><br>
+        건강한 음식을 먹으면<br>
+        주디처럼 빠르고 튼튼해져요! &#x1F4AA;<br><br>
+        &#x1F34E; 사과, &#x1F34C; 바나나, &#x1F955; 당근, &#x1F95B; 우유<br>
+        맛있고 건강한 음식 많이 먹자!
+      </div>
+      <button class="btn-restart" onclick="resetGame()">&#x1F504; 다시 하기!</button>
+    `;
+  } else {
+    rc.innerHTML = `
+      <img class="result-avatar" src="judy.webp" alt="주디">
+      <h2>&#x1F44F; 잘했어요! &#x1F44F;</h2>
+      <div class="result-message">
+        주디가 열심히 달렸어요!<br>
+        다음엔 건강한 음식을 더 많이 골라서<br>
+        <b>운동장 한 바퀴를 완주해요!</b>
+      </div>
+      ${statsHtml}
+      <div class="result-tip">
+        &#x1F4A1; <b>다음에는 이렇게 해봐요!</b><br><br>
+        &#x1F34E; 사과, &#x1F955; 당근, &#x1F95B; 우유 같은<br>
+        <b>건강한 음식</b>을 골라주면<br>
+        주디가 더 빨리 달릴 수 있어요! &#x1F3C3;
+      </div>
+      <button class="btn-restart" onclick="resetGame()">&#x1F504; 다시 하기!</button>
+    `;
+  }
+
+  document.getElementById('resultPopup').classList.add('show');
+}
+</script>
+</body>
+</html>
